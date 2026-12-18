@@ -414,7 +414,7 @@ struct AdminView: View {
                             TextField("Name", text: $newName)
                                 .textFieldStyle(.roundedBorder)
                                 .onSubmit(addKid)
-                            Stepper(value: $newMinutes, in: 0...720, step: 15) {
+                            Stepper(value: $newMinutes, in: 0...720, step: 5) {
                                 Text("\(formatMinutes(newMinutes)) / day")
                                     .monospacedDigit()
                             }
@@ -499,7 +499,7 @@ private struct KidEditorRow: View {
                     .onChange(of: nameFocused) { focused in
                         if !focused { commit() }
                     }
-                Stepper(value: $minutes, in: 0...720, step: 15) {
+                Stepper(value: $minutes, in: 0...720, step: 5) {
                     Text("\(formatMinutes(minutes)) / day")
                         .monospacedDigit()
                 }
