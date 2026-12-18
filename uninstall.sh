@@ -13,9 +13,13 @@ rm -f "$PLIST"
 for d in /Applications "$HOME/Applications"; do
   if [ -d "$d/$APP_NAME" ]; then
     echo "Removing $d/$APP_NAME"
-    if [ -w "$d" ]; then rm -rf "$d/$APP_NAME"; else sudo rm -rf "$d/$APP_NAME"; fi
+    rm -rf "$d/$APP_NAME" 2>/dev/null || sudo rm -rf "$d/$APP_NAME"
   fi
 done
+# Forget the .pkg installer receipt, if it was installed that way.
+if pkgutil --pkg-info "$LABEL" >/dev/null 2>&1; then
+  sudo pkgutil --forget "$LABEL" >/dev/null || true
+fi
 
 if [ -d "$DATA" ]; then
   read -r -p "Also delete saved data (PIN config and usage) in $DATA? [y/N] " ans || ans=""

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Runs as root before files are laid down: stop a running copy so it can be replaced.
+LABEL="com.family.KidsTimeTracker"
+CONSOLE_USER="$(stat -f%Su /dev/console)"
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+  launchctl bootout "gui/$(id -u "$CONSOLE_USER")/$LABEL" 2>/dev/null || true
+fi
+pkill -x KidsTimeTracker 2>/dev/null || true
+exit 0

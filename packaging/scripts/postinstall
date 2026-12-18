@@ -1,0 +1,49 @@
+#!/bin/bash
+# Runs as root after the app is installed in /Applications. Registers the login
+# LaunchAgent for the user who is logged in at the screen (the kids' account) and starts it.
+LABEL="com.family.KidsTimeTracker"
+EXE="/Applications/Kids Time Tracker.app/Contents/MacOS/KidsTimeTracker"
+
+CONSOLE_USER="$(stat -f%Su /dev/console)"
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+  echo "No user logged in at the screen; skipping LaunchAgent setup."
+  exit 0
+fi
+USER_ID="$(id -u "$CONSOLE_USER")"
+USER_HOME="$(dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory | awk '{print $2}')"
+AGENTS="$USER_HOME/Library/LaunchAgents"
+PLIST="$AGENTS/$LABEL.plist"
+
+mkdir -p "$AGENTS"
+chown "$CONSOLE_USER" "$AGENTS"
+cat > "$PLIST" <<PLIST_EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$LABEL</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>$EXE</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+</dict>
+</plist>
+PLIST_EOF
+chown "$CONSOLE_USER" "$PLIST"
+chmod 644 "$PLIST"
+
+launchctl bootout "gui/$USER_ID/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$USER_ID" "$PLIST" || launchctl asuser "$USER_ID" launchctl load -w "$PLIST" || true
+exit 0
