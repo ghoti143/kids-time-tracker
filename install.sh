@@ -9,6 +9,15 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "NOTE: run this while logged in as the kids' shared account (the agent is installed for the current user: $(id -un))."
 
+# In a source checkout, never install a build that is older than the code.
+if [ -d "$HERE/Sources" ]; then
+  BUILT="$HERE/build/$APP_NAME/Contents/MacOS/KidsTimeTracker"
+  if [ ! -f "$BUILT" ] || [ -n "$(find "$HERE/Sources" "$HERE/Resources" "$HERE/build.sh" -type f -newer "$BUILT")" ]; then
+    echo "The build is missing or older than the code; building first."
+    "$HERE/build.sh"
+  fi
+fi
+
 SRC=""
 for c in "$HERE/$APP_NAME" "$HERE/build/$APP_NAME"; do
   if [ -d "$c" ]; then SRC="$c"; break; fi
@@ -28,8 +37,26 @@ else
 fi
 DEST="$DEST_DIR/$APP_NAME"
 
-# Stop any running agent before replacing the app (idempotent upgrade)
+version() { /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$1/Contents/Info.plist" 2>/dev/null || echo none; }
+echo "Installed version: $(version "$DEST"). Installing: $(version "$SRC")."
+
+# The PIN, kids and limits live here, outside the app. Installing never writes to config.json;
+# the backup is only a safety net.
+DATA="$HOME/Library/Application Support/KidsTimeTracker"
+if [ -f "$DATA/config.json" ]; then
+  cp -p "$DATA/config.json" "$DATA/config.backup.json"
+fi
+
+# Stop every running copy before replacing the app, including one that was opened by hand:
+# a new copy quits at once if it finds an old one still running.
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+running() { pgrep -U "$(id -u)" -x KidsTimeTracker >/dev/null; }
+pkill -U "$(id -u)" -x KidsTimeTracker 2>/dev/null || true
+for _ in 1 2 3 4 5 6 7 8 9 10; do running || break; sleep 0.5; done
+if running; then
+  echo "The old copy won't quit. Log out and back in, then run this again." >&2
+  exit 1
+fi
 
 # Remove copies in the other location so only one remains
 for d in /Applications "$HOME/Applications"; do
@@ -73,7 +100,23 @@ cat > "$PLIST" <<PLIST_EOF
 PLIST_EOF
 plutil -lint "$PLIST" >/dev/null
 
-launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# launchd can need a moment to forget the old agent, so try a few times.
+started=""
+for _ in 1 2 3 4 5; do
+  if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then started=1; break; fi
+  sleep 1
+done
+if [ -z "$started" ]; then
+  echo "Installed, but it could not be started. Log out and back in to start it." >&2
+  exit 1
+fi
 
-echo "Installed and started. It will launch automatically at every login for user '$(id -un)'."
+if [ -f "$DATA/config.backup.json" ]; then
+  if cmp -s "$DATA/config.json" "$DATA/config.backup.json"; then
+    echo "Your PIN, kids and limits are unchanged."
+  else
+    echo "WARNING: config.json changed during the install. The copy from before is $DATA/config.backup.json" >&2
+  fi
+fi
+
+echo "Installed and started version $(version "$DEST"). It will launch automatically at every login for user '$(id -un)'."

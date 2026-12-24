@@ -36,7 +36,7 @@ Log in as the kids' shared account, then from the repo root:
 ./install.sh
 ```
 
-This copies the app to `/Applications` (or `~/Applications` if that is not writable), registers a LaunchAgent so it starts at every login, and starts it now. Re-running upgrades in place.
+This copies the app to `/Applications` (or `~/Applications` if that is not writable), registers a LaunchAgent so it starts at every login, and starts it now. Re-running upgrades in place: it rebuilds if the code is newer than the last build, stops the old copy, and keeps your PIN, kids and limits (with a copy in `config.backup.json`).
 
 ## Install on the other Mac
 
