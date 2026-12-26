@@ -1,8 +1,14 @@
 # Builds the installer on an Intel Mac and checks it targets macOS 12 for both chips.
-# Run by hand from the Actions tab, or by pushing a change to the app on a claude/ branch.
+# Publishing a release attaches the installer to it. Can also be run by hand from the Actions tab.
 name: Build
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to attach the installer to, such as v1.0.2 (leave empty to only build)
+        default: ''
   push:
     branches: ['claude/**']
 permissions:
@@ -13,6 +19,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+      - name: Check the release tag matches the app version
+        if: github.event.release.tag_name || inputs.tag
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: '[ "$TAG" = "v$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)" ]'
       - run: ./build.sh && ./make-pkg.sh
       - name: Check it targets macOS 12 and starts
         run: |
@@ -28,3 +41,19 @@ jobs:
         with:
           name: KidsTimeTracker
           path: dist/*
+  attach:
+    needs: build
+    if: github.event.release.tag_name || inputs.tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: KidsTimeTracker
+          path: dist
+      - run: gh release upload "$TAG" dist/* --clobber
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
