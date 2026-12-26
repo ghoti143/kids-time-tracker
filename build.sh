@@ -9,7 +9,7 @@ DIST="$ROOT/dist"
 APP_NAME="Kids Time Tracker"
 APP="$BUILD/$APP_NAME.app"
 EXE="KidsTimeTracker"
-TARGET_OS="13.0"
+TARGET_OS="12.0"
 
 shopt -s nullglob
 SOURCES=("$SRC_DIR"/*.swift)

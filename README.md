@@ -4,7 +4,7 @@ A small macOS menu-bar style background app (no Dock icon) that tracks and limit
 
 ## Requirements
 
-- macOS 13.0 or newer (Intel and Apple Silicon; the build is a universal binary)
+- macOS 12 (Monterey) or newer (Intel and Apple Silicon; the build is a universal binary)
 - To build: Xcode Command Line Tools (`xcode-select --install`). Full Xcode is not needed.
 
 ## Easiest install: the .pkg installer (any Mac, Intel or Apple Silicon)
@@ -12,7 +12,7 @@ A small macOS menu-bar style background app (no Dock icon) that tracks and limit
 1. Log in as the **kids' shared account**.
 2. Download `KidsTimeTracker-<version>.pkg` from the [GitHub Releases](https://github.com/ghoti143/kids-time-tracker/releases) page.
 3. Double-click it. It isn't signed by Apple, so macOS will refuse the first time:
-   open **System Settings > Privacy & Security**, scroll down, click **Open Anyway** next to the
+   open **System Settings > Privacy & Security** (macOS 12: **System Preferences > Security & Privacy > General**), click **Open Anyway** next to the
    Kids Time Tracker message, then confirm.
 4. Follow the installer and enter an administrator name and password when asked.
    The app goes in `/Applications` and is set to start at login **for the user logged in right now**.

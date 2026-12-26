@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds dist/KidsTimeTracker-<version>.pkg: a double-clickable installer that works on
-# both Intel and Apple Silicon Macs (macOS 13+). Run ./build.sh first (or this runs it).
+# both Intel and Apple Silicon Macs (macOS 12+). Run ./build.sh first (or this runs it).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -39,7 +39,7 @@ cat > "$WORK/distribution.xml" <<EOF
     <options customize="never" require-scripts="true" hostArchitectures="x86_64,arm64"/>
     <domains enable_localSystem="true"/>
     <volume-check>
-        <allowed-os-versions><os-version min="13.0"/></allowed-os-versions>
+        <allowed-os-versions><os-version min="12.0"/></allowed-os-versions>
     </volume-check>
     <choices-outline><line choice="default"><line choice="$IDENT"/></line></choices-outline>
     <choice id="default"/>
