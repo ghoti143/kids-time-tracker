@@ -1,0 +1,30 @@
+# Builds the installer on an Intel Mac and checks it targets macOS 12 for both chips.
+# Run by hand from the Actions tab, or by pushing a change to the app on a claude/ branch.
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./build.sh && ./make-pkg.sh
+      - name: Check it targets macOS 12 and starts
+        run: |
+          EXE="build/Kids Time Tracker.app/Contents/MacOS/KidsTimeTracker"
+          for arch in x86_64 arm64; do
+            min="$(xcrun vtool -arch $arch -show-build "$EXE" | awk '/minos/ {print $2}')"
+            echo "$arch needs macOS $min"; [ "$min" = 12.0 ]
+          done
+          [ "$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "build/Kids Time Tracker.app/Contents/Info.plist")" = 12.0 ]
+          "$EXE" & pid=$!
+          sleep 5; kill -0 $pid; kill $pid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KidsTimeTracker
+          path: dist/*
